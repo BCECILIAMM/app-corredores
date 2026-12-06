@@ -17,6 +17,13 @@ explica cómo pedir la invitación. Se genera en el Monitor → App de corredore
   **copia** de lo necesario de `../administracion/src/components/evaluaciones/catalogos.js`: si allá cambian
   las zonas o las pruebas, cambia los dos.
 - **Cuestionarios** y **Retos** (`app_retos`, cuentan entrenamientos realizados).
+- **Modo reto** (`RetoMensual.vue`): el reto mensual que la coach activa en el Monitor aparece como invitación en «Hoy» y «Retos».
+  Al tocarla el corredor ve qué se puede hacer (badges, niveles), se inscribe, registra actividades, ve su progreso y el ranking,
+  y sale al menú principal con «Menú principal», «Salir» o el botón «atrás». Sin reto activo no se muestra nada.
+  **Cada mes tiene su propio tema** (`src/temasMes.js`): temporada, clima y fiestas de México. Un tema son 7 colores + una escena
+  ilustrada con alguien corriendo (`PortadaReto.vue`) + partículas (nieve, pétalos, lluvia, hojas, corazones, confeti) + una frase.
+  El mes sale de la `fecha_inicio` del reto. Para ver cualquier mes: `?demo=1&mes=1…12`.
+  Para cambiar un mes: edita su entrada en `TEMAS` (colores, emoji, frase); la escena es el bloque `escena === N` de `PortadaReto.vue`.
 - Modo claro / oscuro y demostración con datos de ejemplo (`?demo=1`).
 
 ## Diseño
@@ -25,9 +32,8 @@ Pensada primero para el celular (iPhone y Android): Tailwind CSS v4 y animacione
 iOS 16.4 o Chrome 111 en adelante.
 
 ## Qué falta
-- **El reto mensual** (badges, metas, niveles y ranking): se fusionaría aquí la app del reto de septiembre,
-  cuyo código viejo quedó en `../../_archivo/reto-mensual-sep-2026/` como referencia.
-  Sus tablas (`reto`, `badge`, `nivel`, `inscripcion`, `actividad`...) ya viven en la base central.
+- **Reto mensual:** fotos de evidencia y sincronizar con Strava/Garmin (la app del reto de septiembre, en
+  `../../_archivo/reto-mensual-sep-2026/`, sigue de referencia).
 - Publicarla en internet (HTTPS) para que los corredores la instalen.
 
 ## Desarrollo local

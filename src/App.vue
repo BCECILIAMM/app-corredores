@@ -4,6 +4,9 @@ import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import Pregunta from './Pregunta.vue';
 import Evaluacion from './Evaluacion.vue';
+import RetoMensual from './RetoMensual.vue';
+import TarjetaReto from './TarjetaReto.vue';
+import { resumenRetoDemo } from './retoDemo.js';
 import { pedir } from './api.js';
 import { actividades, datosDemo, duracion, objetivoBloque, fechaCorta, fechaLarga, niveles, mayuscula } from './datos.js';
 
@@ -36,6 +39,7 @@ const mostrarSinCuenta = ref(false);
 const mostrarCuenta = ref(false);
 const verClave = ref(false);
 const festejo = ref(false);
+const enReto = ref(false); // «modo reto»: pantalla completa del reto mensual
 const esApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // Entrada escalonada de las tarjetas (tw-animate-css)
 const entrada = 'animate-in fade-in slide-in-from-bottom-6 duration-500 fill-mode-backwards';
@@ -124,7 +128,7 @@ function sinSesion(errorApi) {
 }
 async function cargar() {
   if (demo.value) {
-    datos.value ??= datosDemo();
+    datos.value ??= { ...datosDemo(), reto_mensual: resumenRetoDemo() };
     return;
   }
   if (!token.value || invitacion.value || cargando.value) return;
@@ -174,11 +178,12 @@ function quitarInvitacion() {
 function entrarDemo() {
   demo.value = true;
   error.value = '';
-  datos.value = datosDemo();
+  datos.value = { ...datosDemo(), reto_mensual: resumenRetoDemo() };
   ir('hoy');
 }
 async function salir() {
   mostrarCuenta.value = false;
+  enReto.value = false;
   if (demo.value) {
     demo.value = false;
     datos.value = null;
@@ -192,6 +197,28 @@ async function salir() {
   error.value = '';
   seleccionId.value = null;
   ir('hoy');
+}
+// «Modo reto»: se agrega una entrada al historial para que el botón «atrás» del celular también salga del reto
+function abrirReto() {
+  enReto.value = true;
+  history.pushState({ reto: true }, '');
+  window.scrollTo({ top: 0 });
+}
+function salirReto() {
+  if (history.state?.reto) history.back(); // dispara popstate, que cierra el modo reto
+  else enReto.value = false;
+  window.scrollTo({ top: 0 });
+}
+function cerrarRetoPorAtras() {
+  enReto.value = false;
+  window.scrollTo({ top: 0 });
+}
+function retoCambio(cambio) {
+  if (datos.value?.reto_mensual) datos.value.reto_mensual = { ...datos.value.reto_mensual, ...cambio };
+}
+function retoSinSesion(errorApi) {
+  enReto.value = false;
+  sinSesion(errorApi);
 }
 function ir(destino) {
   pestaña.value = destino;
@@ -295,12 +322,16 @@ async function instalar() {
 onMounted(() => {
   window.addEventListener('beforeinstallprompt', capturarInstalacion);
   window.addEventListener('hashchange', leerInvitacion);
+  window.addEventListener('popstate', cerrarRetoPorAtras);
+  // Si se recargó estando dentro del reto, el historial conserva esa marca: se limpia
+  if (history.state?.reto) history.replaceState(null, '');
   temaDelSistema.addEventListener('change', seguirTemaDelSistema);
   cargar();
 });
 onUnmounted(() => {
   window.removeEventListener('beforeinstallprompt', capturarInstalacion);
   window.removeEventListener('hashchange', leerInvitacion);
+  window.removeEventListener('popstate', cerrarRetoPorAtras);
   temaDelSistema.removeEventListener('change', seguirTemaDelSistema);
 });
 </script>
@@ -354,6 +385,9 @@ onUnmounted(() => {
         </button>
       </form>
     </main>
+
+    <!-- Modo reto: reemplaza el menú principal; siempre trae una salida -->
+    <RetoMensual v-else-if="enReto" :token="token" :demo="demo" @salir="salirReto" @cambio="retoCambio" @sesion-vencida="retoSinSesion" />
 
     <!-- App -->
     <template v-else>
@@ -486,6 +520,8 @@ onUnmounted(() => {
             </div>
           </section>
 
+          <TarjetaReto v-if="datos.reto_mensual" :reto="datos.reto_mensual" :class="entrada" @abrir="abrirReto" />
+
           <button v-if="retoPrincipal" type="button" class="tarjeta reto-destacado delay-150" :class="entrada" @click="ir('retos')">
             <span class="anillo" aria-hidden="true">
               <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" /><circle cx="22" cy="22" r="18" pathLength="100" class="avance" :stroke-dasharray="`${porcentaje(retoPrincipal)} 100`" /></svg>
@@ -544,7 +580,8 @@ onUnmounted(() => {
         </template>
 
         <template v-else-if="datos && pestaña === 'retos'">
-          <section v-if="!datos.retos.length" class="tarjeta estado-vacio" :class="entrada">
+          <TarjetaReto v-if="datos.reto_mensual" :reto="datos.reto_mensual" :class="entrada" @abrir="abrirReto" />
+          <section v-if="!datos.retos.length && !datos.reto_mensual" class="tarjeta estado-vacio" :class="entrada">
             <i class="pi pi-trophy" aria-hidden="true" />
             <p>Aquí aparecerán los retos que publique el club.</p>
           </section>
